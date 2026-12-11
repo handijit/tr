@@ -9,8 +9,9 @@ const OUTPUTS = [
 ];
 
 // The minified browser bundle is what a <script> user downloads; the budget guards it.
+// 1.1.0 raised it from 4 kB: the sort key's collation tables alone take about 0.7 kB gzip.
 const BUDGET_FILE = "build/index.umd.js";
-const GZIP_BUDGET_BYTES = 4000;
+const GZIP_BUDGET_BYTES = 5000;
 
 const missing = OUTPUTS.filter((file) => !existsSync(file));
 if (missing.length > 0) {

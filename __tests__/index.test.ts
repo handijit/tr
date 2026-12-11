@@ -11,6 +11,7 @@ const EXPECTED_FUNCTIONS = [
   "formatLira",
   "formatPhone",
   "isIban",
+  "isLicensePlate",
   "isMobilePhone",
   "isTckn",
   "isVkn",
@@ -21,7 +22,9 @@ const EXPECTED_FUNCTIONS = [
   "provinceByPlate",
   "removeVat",
   "slugify",
+  "sortKeyTr",
   "toLowerTr",
+  "toTitleTr",
   "toUpperTr",
   "vatOf",
 ] as const;
@@ -45,5 +48,8 @@ describe("public entry point", () => {
       "₺1.200,00"
     );
     expect(api.provinceByPlate("34")).toBe(api.PROVINCES[33]);
+    expect(api.isLicensePlate("34 ABC 123")).toBe(true);
+    expect(api.toTitleTr("İZMİR'DE")).toBe("İzmir'de");
+    expect(api.sortKeyTr("Çivi") > api.sortKeyTr("Cetvel")).toBe(true);
   });
 });

@@ -7,6 +7,26 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
+
+- `isLicensePlate`: checks the shape of a civil Turkish licence plate (province
+  01–81 and the six letter/digit layouts; no Ç, Ğ, İ, Ö, Ş, Ü, Q, W, X). Same
+  answers as `isValidLicensePlate` in the earlier `@handijit/tr`.
+- `toTitleTr`: capitalizes every word with Turkish rules (`"İZMİR'DE"` →
+  `"İzmir'de"`). Same output as the earlier `toTitleCase`.
+- `sortKeyTr`: a string whose binary order is `compareTr`'s order, to keep in a
+  column and sort with `ORDER BY`. Replaces the earlier `turkishSortKey`, whose
+  order followed that package's own comparator; this key follows
+  `Intl.Collator("tr")`, so punctuation, accent ties, ignorable characters and
+  `Î`/`Ì`/`Í`/`Ï` (sorted under `ı`) can order differently from old keys, which
+  must be rebuilt.
+
+### Changed
+
+- The `<script>` bundle's gzip budget is 5 kB (was 4 kB).
+
 ## [1.0.0] - 2026-11-27
 
 First release. Written from scratch; it does not share code or API with the
@@ -24,5 +44,6 @@ unpublished `@handijit/tr`.
 - Types: `Kurus`, `Province`, `SlugifyOptions`, `FormatLiraOptions`,
   `VatOfOptions`.
 
-[Unreleased]: https://github.com/handijit/tr/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/tr/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/handijit/tr/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/tr/releases/tag/v1.0.0

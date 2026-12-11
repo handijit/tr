@@ -11,6 +11,7 @@ import {
   addVat,
   compareTr,
   formatLira,
+  isLicensePlate,
   isTckn,
   normalizePhone,
   parseDateTr,
@@ -19,6 +20,8 @@ import {
   PROVINCES,
   removeVat,
   slugify,
+  sortKeyTr,
+  toTitleTr,
   vatOf,
 } from "../lib/index";
 
@@ -42,6 +45,7 @@ describe("type surface", () => {
   test("validators should return a plain boolean, not a type predicate", () => {
     // A predicate would wrongly narrow an invalid string to `never` in the false branch.
     expectTypeOf(isTckn).returns.toEqualTypeOf<boolean>();
+    expectTypeOf(isLicensePlate).toEqualTypeOf<(value: unknown) => boolean>();
   });
 
   test("exported option and data types should keep their shape", () => {
@@ -59,11 +63,17 @@ describe("type surface", () => {
     expectTypeOf(PROVINCES).toEqualTypeOf<readonly Province[]>();
     expectTypeOf(formatLira).parameter(0).toEqualTypeOf<Kurus>();
     expectTypeOf(compareTr).toEqualTypeOf<(a: string, b: string) => number>();
+    expectTypeOf(sortKeyTr).toEqualTypeOf<(text: string) => string>();
+    expectTypeOf(toTitleTr).toEqualTypeOf<(text: string) => string>();
   });
 
   test("text helpers should refuse non-string input", () => {
     // @ts-expect-error text must be a string
     expect(() => slugify(42)).toThrow(TypeError);
+    // @ts-expect-error text must be a string
+    expect(() => sortKeyTr(42)).toThrow(TypeError);
+    // @ts-expect-error text must be a string
+    expect(() => toTitleTr(["a"])).toThrow(TypeError);
   });
 
   test("vatOf should refuse an unknown base", () => {

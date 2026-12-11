@@ -1,7 +1,7 @@
 {
   "name": "@handijitcom/tr",
-  "version": "1.0.0",
-  "description": "Dependency-free Türkiye helpers: Turkish-aware slugs, search folding and casing, lira amounts in integer kuruş, VAT, TCKN/VKN/IBAN/phone validation, dd.MM.yyyy dates and the 81 provinces.",
+  "version": "1.1.0",
+  "description": "Dependency-free Türkiye helpers: Turkish-aware slugs, search folding, casing and sort keys, lira amounts in integer kuruş, VAT, TCKN/VKN/IBAN/phone/licence plate validation, dd.MM.yyyy dates and the 81 provinces.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
   "repository": {
@@ -76,6 +76,8 @@
     "phone",
     "il",
     "plaka",
+    "collation",
+    "sort-key",
     "handijit"
   ],
   "devDependencies": {

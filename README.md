@@ -7,12 +7,13 @@
 </p>
 
 Dependency-free helpers for software built for Türkiye: Turkish-aware slugs,
-search folding, casing and sorting; lira amounts kept in integer kuruş (parse,
-format, spell out, VAT); TCKN, VKN, IBAN and phone validation; `dd.MM.yyyy`
-dates; and the 81 provinces with their plate codes.
+search folding, casing, sorting and database sort keys; lira amounts kept in
+integer kuruş (parse, format, spell out, VAT); TCKN, VKN, IBAN, phone and
+licence plate validation; `dd.MM.yyyy` dates; and the 81 provinces with their
+plate codes.
 
-- **21 functions + 1 data table, 0 runtime dependencies.**
-- **3.58 kB gzip** for the whole minified browser bundle; tree-shakeable
+- **24 functions + 1 data table, 0 runtime dependencies.**
+- **4.64 kB gzip** for the whole minified browser bundle; tree-shakeable
   (`"sideEffects": false`).
 - **No floats in money.** Amounts are integer kuruş; arithmetic runs on
   `bigint`, and every function accepts a `bigint` for amounts beyond
@@ -21,7 +22,7 @@ dates; and the 81 provinces with their plate codes.
   the runtime's default locale.
 - **ESM, CommonJS and a `<script>` build** (global `handijitTr`), each with its
   own type declarations.
-- **320 tests, 100% coverage** of statements, branches, functions and lines,
+- **378 tests, 100% coverage** of statements, branches, functions and lines,
   enforced in CI.
 
 ---
@@ -33,10 +34,10 @@ dates; and the 81 provinces with their plate codes.
 - [Quick start](#quick-start)
 - [When to use it](#when-to-use-it)
 - [API reference](#api-reference)
-  - [Text](#text) — `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `compareTr`
+  - [Text](#text) — `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `toTitleTr`, `compareTr`, `sortKeyTr`
   - [Money](#money) — `parseLira`, `formatLira`, `liraInWords`
   - [VAT](#vat) — `addVat`, `removeVat`, `vatOf`
-  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`
+  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`, `isLicensePlate`
   - [Dates](#dates) — `formatDateTr`, `parseDateTr`
   - [Provinces](#provinces) — `PROVINCES`, `provinceByPlate`
 - [Semantics](#semantics)
@@ -155,6 +156,27 @@ toLowerTr("İZMİR"); // "izmir"
 toUpperTr("izmir"); // "İZMİR"
 ```
 
+#### `toTitleTr(text)`
+
+```ts
+toTitleTr(text: string): string
+```
+
+Lower-cases with Turkish rules, then upper-cases the first letter of every
+word.
+
+```ts
+toTitleTr("ığdır İL özel idaresi"); // "Iğdır İl Özel İdaresi"
+toTitleTr("ANKARA'DA KIŞ"); // "Ankara'da Kış"
+toTitleTr("iş-yeri (izmir)"); // "İş-Yeri (İzmir)"
+```
+
+A word starts at a letter that follows neither a letter, a digit, a combining
+mark nor an apostrophe (`'` or `’`): suffixes stay small (`"Ankara'da"`) and so
+does a letter after a digit (`"5a"`). There is no list of small words (`"ve"`
+becomes `"Ve"`), and capitals are lower-cased first, so `"KDV"` becomes
+`"Kdv"`.
+
 #### `compareTr(a, b)`
 
 ```ts
@@ -168,6 +190,42 @@ Turkish alphabetical order through `Intl.Collator("tr")` (`c < ç < d`,
 ```ts
 ["Zeynep", "Çiğdem", "Ceren"].sort(compareTr); // ["Ceren", "Çiğdem", "Zeynep"]
 ```
+
+#### `sortKeyTr(text)`
+
+```ts
+sortKeyTr(text: string): string
+```
+
+A key whose plain binary order is `compareTr`'s order: `sortKeyTr(a) <
+sortKeyTr(b)` exactly when `compareTr(a, b) < 0`, and the keys are equal when
+it returns `0`. Keep it in a column next to the text and sort a large list in
+the database, over an index, instead of in JavaScript.
+
+```ts
+sortKeyTr("Çivi") > sortKeyTr("Cetvel"); // true
+sortKeyTr("ılık") < sortKeyTr("iğne"); // true
+// INSERT … (name, name_sort) VALUES (?, ?)  with sortKeyTr(name)
+// SELECT … ORDER BY name_sort
+```
+
+- Compare keys in binary order: SQLite's default, PostgreSQL `COLLATE "C"`,
+  MySQL `utf8mb4_bin`. A linguistic collation on the key column reorders it.
+  Keys hold only `!` and characters from U+0100 to U+11FF (no control
+  character, space or surrogate), so JavaScript's `<`, code point order and
+  UTF-8 byte order agree.
+- Exact for ASCII (control characters are ignored, as `compareTr` ignores
+  them), the Turkish letters, Latin letters with the common accents (acute,
+  grave, circumflex, tilde, macron, breve, dot above, diaeresis, ring, double
+  acute, caron, cedilla, ogonek; precomposed or decomposed), the no-break space,
+  typographic quotes and dashes, and common symbols (`«`, `»`, `§`, `°`, `©`,
+  `®`, `±`, `×`, `÷`, `€`, `₺` and more). The tests check this against
+  `compareTr` on 20,000 random pairs.
+- Any other character (other scripts, `ø`, `ß`, emoji) gets a stable place after
+  the letters, by code point; there the order can differ from `compareTr`.
+- The key does not depend on the runtime's ICU data. It is about three
+  characters per input character and is not for display. A change to it would
+  be a major version, since stored keys would have to be rebuilt.
 
 ### Money
 
@@ -272,6 +330,7 @@ vatOf(1199, 20, { from: "gross" }); // 200
 | `normalizePhone(value)` | `string \| undefined` | A Turkish number in E.164 form.                                |
 | `isMobilePhone(value)`  | `boolean`             | A normalizable number whose national part starts with `5`.     |
 | `formatPhone(value)`    | `string \| undefined` | A normalizable number as `0532 123 45 67`.                     |
+| `isLicensePlate(value)` | `boolean`             | A civil licence plate (below).                                 |
 
 All take `unknown`; non-strings give `false` / `undefined`. TCKN and VKN are
 strict: no spaces, strings only (a number would lose leading zeros).
@@ -288,6 +347,22 @@ formatPhone("+905321234567"); // "0532 123 45 67"
 `normalizePhone` ignores spaces, dashes, dots and parentheses, then accepts an
 optional `+90`, `0090`, `90` or `0` prefix followed by a 10-digit national
 number starting with `2`–`5` or `8` (landlines, mobiles, `850` numbers).
+
+`isLicensePlate` accepts a province code from `01` to `81`, then one letter
+and four or five digits, two letters and three or four digits, or three letters
+and two or three digits. Plates use 23 letters: no Ç, Ğ, İ, Ö, Ş, Ü and no Q,
+W, X. The value is trimmed, spaces between the parts are optional and letter
+case does not matter; any other separator fails. Only the shape is checked:
+official, police, diplomatic and temporary plates are `false`.
+
+```ts
+isLicensePlate("34 ABC 123"); // true
+isLicensePlate("34abc123"); // true
+isLicensePlate("06 A 12345"); // true
+isLicensePlate("82 ABC 123"); // false
+isLicensePlate("34 QWX 123"); // false
+isLicensePlate("34-ABC-123"); // false
+```
 
 ### Dates
 
@@ -330,19 +405,21 @@ provinceByPlate("06"); // { plate: 6, name: "Ankara" }
 provinceByPlate(82); // undefined
 ```
 
-The table and its entries are frozen. Sort names with `compareTr`.
+The table and its entries are frozen. Sort names with `compareTr`. The
+province of a valid licence plate is
+`provinceByPlate(plate.trim().slice(0, 2))`.
 
 ## Semantics
 
-| Input                                  | Behaviour                                                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `""`                                   | Text functions return `""`; parsers return `undefined`; validators `false`.                                                           |
-| Non-string text                        | `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `compareTr` throw `TypeError`; parsers / validators return `undefined` / `false`. |
-| `NaN`, `±Infinity`, `1.5` kuruş        | `RangeError` (a kuruş amount must be an integer).                                                                                     |
-| `-0` kuruş                             | Treated as `0`: `formatLira(-0)` → `"₺0,00"`.                                                                                         |
-| Amount above `Number.MAX_SAFE_INTEGER` | Pass a `bigint`; a number result that would exceed it throws `RangeError`; `parseLira` returns `undefined`.                           |
-| `"1.23"` / `"12.5"` to `parseLira`     | `undefined`: in Turkish a dot only groups thousands.                                                                                  |
-| Invalid `Date`                         | `formatDateTr` throws `RangeError`.                                                                                                   |
+| Input                                  | Behaviour                                                                                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `""`                                   | Text functions return `""`; parsers return `undefined`; validators `false`.                                                                                     |
+| Non-string text                        | `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `toTitleTr`, `compareTr`, `sortKeyTr` throw `TypeError`; parsers / validators return `undefined` / `false`. |
+| `NaN`, `±Infinity`, `1.5` kuruş        | `RangeError` (a kuruş amount must be an integer).                                                                                                               |
+| `-0` kuruş                             | Treated as `0`: `formatLira(-0)` → `"₺0,00"`.                                                                                                                   |
+| Amount above `Number.MAX_SAFE_INTEGER` | Pass a `bigint`; a number result that would exceed it throws `RangeError`; `parseLira` returns `undefined`.                                                     |
+| `"1.23"` / `"12.5"` to `parseLira`     | `undefined`: in Turkish a dot only groups thousands.                                                                                                            |
+| Invalid `Date`                         | `formatDateTr` throws `RangeError`.                                                                                                                             |
 
 ## Performance
 
@@ -363,14 +440,14 @@ The table and its entries are frozen. Sort names with `compareTr`.
 
 ## Bundle size
 
-| File                 | Raw      | Gzip    | Brotli  |
-| -------------------- | -------- | ------- | ------- |
-| `build/index.mjs`    | 22.95 kB | 7.75 kB | 6.63 kB |
-| `build/index.cjs`    | 23.41 kB | 7.82 kB | 6.69 kB |
-| `build/index.umd.js` | 8.54 kB  | 3.58 kB | 3.16 kB |
-| `build/index.d.ts`   | 5.40 kB  | 2.01 kB | 1.72 kB |
+| File                 | Raw      | Gzip     | Brotli  |
+| -------------------- | -------- | -------- | ------- |
+| `build/index.mjs`    | 30.59 kB | 10.52 kB | 9.07 kB |
+| `build/index.cjs`    | 31.10 kB | 10.59 kB | 9.11 kB |
+| `build/index.umd.js` | 10.45 kB | 4.64 kB  | 4.08 kB |
+| `build/index.d.ts`   | 6.05 kB  | 2.24 kB  | 1.91 kB |
 
-The minified browser bundle has a 4 kB gzip budget, enforced by `npm run size`.
+The minified browser bundle has a 5 kB gzip budget, enforced by `npm run size`.
 
 | Entry                | File                                       |
 | -------------------- | ------------------------------------------ |
@@ -391,7 +468,7 @@ The ESLint, Prettier, TypeScript and Vitest settings come from
 [`@handijitcom/config`](https://github.com/handijit/config)'s library presets;
 CI runs the gate on Node 24 (the engines floor) and 26 (the Active LTS).
 
-320 tests, enforced at 100% for statements, branches, functions and lines. A
+378 tests, enforced at 100% for statements, branches, functions and lines. A
 change to a public function comes with its tests, a README update and a
 CHANGELOG entry.
 
