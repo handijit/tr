@@ -7,6 +7,12 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Documentation
+
+- README: a date with its time ("15 Aralık 2026, 14:05") and time zones are
+  `@handijitcom/date`'s `formatDateTime` (1.1.0); this package keeps the date
+  alone.
+
 ## [1.1.1] - 2026-12-15
 
 ### Added

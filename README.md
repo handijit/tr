@@ -122,7 +122,9 @@ search that matches "ışık" with "ISIK", prices that never drift by a kuruş,
 and form validation for identity, tax and bank numbers.
 
 Not a fit for: currencies other than the lira, other locales, or full
-date/time handling (time zones, durations). Districts (ilçe) are out of scope.
+date/time handling (dates with a time, time zones, durations; see
+[`@handijitcom/date`](https://github.com/handijit/date)). Districts (ilçe) are
+out of scope.
 
 ## API reference
 
@@ -420,6 +422,12 @@ invalid date or a year outside 0–9999.
 Known limit: for instants before September 2016 that fall in a winter
 (UTC+02:00) evening between 21:00 and 22:00 UTC, the fixed offset reads the next
 day.
+
+A date with its time ("15.12.2026 14:05", "15 Aralık 2026, 14:05"), another
+time zone or calendar arithmetic belong to
+[`@handijitcom/date`](https://github.com/handijit/date): its `formatDateTime`
+reads the instant on the real Europe/Istanbul clock (every past offset
+included) and runs on React Native (Hermes). This package keeps the date alone.
 
 ### Provinces
 
