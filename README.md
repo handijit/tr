@@ -22,7 +22,7 @@ plate codes.
   the runtime's default locale.
 - **ESM, CommonJS and a `<script>` build** (global `handijitTr`), each with its
   own type declarations.
-- **378 tests, 100% coverage** of statements, branches, functions and lines,
+- **380 tests, 100% coverage** of statements, branches, functions and lines,
   enforced in CI.
 
 ---
@@ -30,6 +30,7 @@ plate codes.
 ## Table of contents
 
 - [Requirements](#requirements)
+- [Environments](#environments)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [When to use it](#when-to-use-it)
@@ -52,6 +53,35 @@ plate codes.
 - Node.js 24 or newer, or any ES2022 browser.
 - `compareTr` uses `Intl.Collator("tr")`; Node.js ships the Turkish locale data
   by default, as do all evergreen browsers.
+
+## Environments
+
+| Environment                            | Supported   | Notes                                                    |
+| -------------------------------------- | ----------- | -------------------------------------------------------- |
+| Node.js 24+                            | yes         |                                                          |
+| Electron, ES2022 browsers, workers     | yes         |                                                          |
+| React Native (Hermes), iOS and Android | yes (1.1.1) | `compareTr` sorts with the device's collator; see below. |
+
+Every function but `compareTr` uses no `Intl` at all: casing, folding, slugs,
+`sortKeyTr`, money, VAT, validation, dates (a fixed UTC+03:00 offset) and
+provinces are the package's own code. Nothing reaches the DOM, Node,
+`Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat` or `Segmenter`. On React
+Native (Hermes):
+
+- **`compareTr`** uses `Intl.Collator("tr")`, which Hermes answers with the
+  platform's collator (iOS Foundation, Android ICU). Both know the Turkish
+  alphabet, but rare characters may order differently between the two. Where the
+  order must be the same everywhere (a list the server also sorts, a stored
+  column), sort by `sortKeyTr`, which needs no `Intl`.
+- `toTitleTr`, the case helpers and `sortKeyTr` use Unicode property escapes
+  (`\p{L}`, `\p{M}`), a lookbehind and `String.prototype.normalize`; Hermes V1
+  has them.
+- As for any helper in an RN app, run the functions the app uses on iOS and
+  Android once (the release smoke test).
+
+A test (`__tests__/react-native.test.ts`) walks the entry's imports and fails on
+an `Intl` member other than `compareTr`'s `Collator`, a DOM global or Node, and
+runs the other functions with `Intl` removed.
 
 ## Installation
 
@@ -468,7 +498,7 @@ The ESLint, Prettier, TypeScript and Vitest settings come from
 [`@handijitcom/config`](https://github.com/handijit/config)'s library presets;
 CI runs the gate on Node 24 (the engines floor) and 26 (the Active LTS).
 
-378 tests, enforced at 100% for statements, branches, functions and lines. A
+380 tests, enforced at 100% for statements, branches, functions and lines. A
 change to a public function comes with its tests, a README update and a
 CHANGELOG entry.
 

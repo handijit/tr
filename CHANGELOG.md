@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
+### Added
+
+- README "Environments": React Native (Hermes) on iOS and Android is supported. `compareTr`
+  sorts with the device's `Intl.Collator`; `sortKeyTr` gives the same order everywhere.
+- A test that walks the entry's imports and fails on an `Intl` member other than `compareTr`'s
+  `Collator`, a DOM global or Node, and runs every other function with `Intl` removed.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
@@ -44,6 +53,7 @@ unpublished `@handijit/tr`.
 - Types: `Kurus`, `Province`, `SlugifyOptions`, `FormatLiraOptions`,
   `VatOfOptions`.
 
-[Unreleased]: https://github.com/handijit/tr/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/handijit/tr/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/handijit/tr/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/handijit/tr/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/tr/releases/tag/v1.0.0
