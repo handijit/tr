@@ -98,6 +98,9 @@ describe("React Native (Hermes) support", () => {
     );
     expect(tr.parseLira("1.234,50")).toBe(123450);
     expect(tr.formatLira(123450)).toContain("1.234,50");
+    expect(tr.formatMoney(123450, { currency: "EUR" })).toBe("€1.234,50");
+    expect(tr.parseMoney("1,234.50")).toBe(123450);
+    expect(tr.normalizePhoneText("4441234")).toBe("444 12 34");
     expect(tr.liraInWords(100)).toContain("bir");
     expect(tr.formatDateTr(Date.UTC(2026, 11, 14, 21, 30))).toBe("15.12.2026");
     expect(tr.parseDateTr("15.12.2026")).toBeInstanceOf(Date);

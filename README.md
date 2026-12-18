@@ -36,9 +36,9 @@ plate codes.
 - [When to use it](#when-to-use-it)
 - [API reference](#api-reference)
   - [Text](#text) — `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `toTitleTr`, `compareTr`, `sortKeyTr`
-  - [Money](#money) — `parseLira`, `formatLira`, `liraInWords`
+  - [Money](#money) — `parseLira`, `formatLira`, `parseMoney`, `formatMoney`, `liraInWords`
   - [VAT](#vat) — `addVat`, `removeVat`, `vatOf`
-  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`, `isLicensePlate`
+  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`, `isPhone`, `normalizePhoneText`, `formatPhoneInput`, `whatsappNumber`, `isLicensePlate`
   - [Dates](#dates) — `formatDateTr`, `parseDateTr`
   - [Provinces](#provinces) — `PROVINCES`, `provinceByPlate`
 - [Semantics](#semantics)
@@ -304,6 +304,65 @@ formatLira(123456, { symbol: false }); // "1.234,56"
 formatLira(123456, { fraction: false }); // "₺1.235"
 ```
 
+#### `formatMoney(minor, options?)`
+
+```ts
+formatMoney(minor: Kurus, options?: FormatMoneyOptions): string
+```
+
+(1.2.0) Formats an amount in minor units of the lira, the dollar, the euro or
+the pound in Turkish notation, the sign in front. A negative amount takes the
+typographic minus `−` (U+2212), unlike `formatLira`'s `-`.
+
+| Option     | Type                               | Default      | Description                                                                                                                    |
+| ---------- | ---------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `currency` | `"TRY" \| "USD" \| "EUR" \| "GBP"` | `"TRY"`      | The sign written: `₺`, `$`, `€`, `£`.                                                                                          |
+| `fraction` | `boolean \| "auto"`                | `true`       | Two minor digits; `false` rounds half away from zero to the whole unit; `"auto"` shows them only when the amount is not whole. |
+| `sign`     | `"negative" \| "always"`           | `"negative"` | `"always"` puts `+` before a positive amount (a change, a balance movement).                                                   |
+| `symbol`   | `boolean`                          | `true`       | Prefix the sign. Only `false` turns it off.                                                                                    |
+
+```ts
+formatMoney(125050); // "₺1.250,50"
+formatMoney(125050, { fraction: false }); // "₺1.251"
+formatMoney(-125000, { currency: "USD", fraction: false }); // "−$1.250"
+formatMoney(14990, { fraction: "auto" }); // "₺149,90"
+formatMoney(125000, { fraction: "auto", sign: "always" }); // "+₺1.250"
+```
+
+An unknown option value is a `RangeError`; the amount follows `formatLira`'s
+rules (a safe integer or a `bigint`).
+
+#### `parseMoney(text, options?)`
+
+```ts
+parseMoney(text: unknown, options?: ParseMoneyOptions): number | undefined
+```
+
+(1.2.0) Reads an amount a person typed, more leniently than `parseLira`:
+spaces anywhere, the signs and codes `₺`, `TL`, `TRY`, `$`, `USD`, `€`, `EUR`,
+`£`, `GBP` anywhere, a leading `-` or `−`, and both notations. When `.` and `,`
+both appear the last one is the decimal separator; a lone `,` is decimal
+(Turkish); a lone `.` with exactly three digits after it groups thousands
+(`"1.250"`), otherwise it is decimal (`"1250.50"`, `"0.250"`); several of the
+same separator group thousands.
+
+| Option     | Type      | Default | Description                                                                                                              |
+| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `fraction` | `boolean` | `true`  | Keep minor units exactly (over two fraction digits → `undefined`); `false` rounds half away from zero to the whole unit. |
+| `negative` | `boolean` | `true`  | `false` turns a negative amount into `undefined`.                                                                        |
+
+```ts
+parseMoney("1.250,50"); // 125050
+parseMoney("1,250.50"); // 125050
+parseMoney("$ 99"); // 9900
+parseMoney("1.250,50", { fraction: false }); // 125100
+parseMoney("-5", { negative: false }); // undefined
+parseMoney("12a"); // undefined
+```
+
+Returns `undefined` for non-strings, unreadable text and amounts past
+`Number.MAX_SAFE_INTEGER` minor units.
+
 #### `liraInWords(kurus)`
 
 ```ts
@@ -353,16 +412,20 @@ vatOf(1199, 20, { from: "gross" }); // 200
 
 ### Validation
 
-| Function                | Returns               | Accepts                                                        |
-| ----------------------- | --------------------- | -------------------------------------------------------------- |
-| `isTckn(value)`         | `boolean`             | 11 digits, first not `0`, both check digits valid.             |
-| `isVkn(value)`          | `boolean`             | 10 digits with a valid check digit.                            |
-| `isIban(value)`         | `boolean`             | `TR` + 24 digits, mod-97 valid. Spaces and lower case allowed. |
-| `formatIban(value)`     | `string \| undefined` | A valid IBAN, grouped by four.                                 |
-| `normalizePhone(value)` | `string \| undefined` | A Turkish number in E.164 form.                                |
-| `isMobilePhone(value)`  | `boolean`             | A normalizable number whose national part starts with `5`.     |
-| `formatPhone(value)`    | `string \| undefined` | A normalizable number as `0532 123 45 67`.                     |
-| `isLicensePlate(value)` | `boolean`             | A civil licence plate (below).                                 |
+| Function                    | Returns               | Accepts                                                                 |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `isTckn(value)`             | `boolean`             | 11 digits, first not `0`, both check digits valid.                      |
+| `isVkn(value)`              | `boolean`             | 10 digits with a valid check digit.                                     |
+| `isIban(value)`             | `boolean`             | `TR` + 24 digits, mod-97 valid. Spaces and lower case allowed.          |
+| `formatIban(value)`         | `string \| undefined` | A valid IBAN, grouped by four.                                          |
+| `normalizePhone(value)`     | `string \| undefined` | A Turkish number in E.164 form.                                         |
+| `isMobilePhone(value)`      | `boolean`             | A normalizable number whose national part starts with `5`.              |
+| `formatPhone(value)`        | `string \| undefined` | A normalizable number as `0532 123 45 67`.                              |
+| `isPhone(value)`            | `boolean`             | A Turkish number, a `444` short number or a foreign `+` number (1.2.0). |
+| `normalizePhoneText(value)` | `string \| undefined` | An `isPhone` number in the text a record keeps (1.2.0).                 |
+| `formatPhoneInput(value)`   | `string`              | The mask of a phone field while typing (1.2.0).                         |
+| `whatsappNumber(value)`     | `string \| undefined` | The bare number of a `wa.me` link (1.2.0).                              |
+| `isLicensePlate(value)`     | `boolean`             | A civil licence plate (below).                                          |
 
 All take `unknown`; non-strings give `false` / `undefined`. TCKN and VKN are
 strict: no spaces, strings only (a number would lose leading zeros).
@@ -379,6 +442,26 @@ formatPhone("+905321234567"); // "0532 123 45 67"
 `normalizePhone` ignores spaces, dashes, dots and parentheses, then accepts an
 optional `+90`, `0090`, `90` or `0` prefix followed by a 10-digit national
 number starting with `2`–`5` or `8` (landlines, mobiles, `850` numbers).
+
+`isPhone` (1.2.0) also takes what `normalizePhone` does not: a `444` short
+number (`"444 12 34"`) and a foreign number written with `+` and 8 to 15 digits.
+The text may hold digits, spaces, brackets, dots and dashes only.
+`normalizePhoneText` writes an `isPhone` number as a record keeps it: the
+national number with its trunk `0`, a number written with `+90` or `90…` as
+`+90 532 123 45 67`, a `444` number as `444 12 34` and a foreign number with
+its digits and single spaces. `formatPhoneInput` is the same text while the
+number is typed, partial numbers included; a non-string gives `""`.
+`whatsappNumber` drops a leading `00`, turns a trunk `0` into `90`, puts `90`
+before a bare 10-digit mobile number and keeps 11 to 15 digits.
+
+```ts
+isPhone("444 12 34"); // true
+isPhone("+44 20 7946 0958"); // true
+normalizePhoneText("5321234567"); // "0532 123 45 67"
+normalizePhoneText("905321234567"); // "+90 532 123 45 67"
+formatPhoneInput("05321"); // "0532 1"
+whatsappNumber("0552 579 93 21"); // "905525799321"
+```
 
 `isLicensePlate` accepts a province code from `01` to `81`, then one letter
 and four or five digits, two letters and three or four digits, or three letters
@@ -478,14 +561,16 @@ province of a valid licence plate is
 
 ## Bundle size
 
-| File                 | Raw      | Gzip     | Brotli  |
-| -------------------- | -------- | -------- | ------- |
-| `build/index.mjs`    | 30.59 kB | 10.52 kB | 9.07 kB |
-| `build/index.cjs`    | 31.10 kB | 10.59 kB | 9.11 kB |
-| `build/index.umd.js` | 10.45 kB | 4.64 kB  | 4.08 kB |
-| `build/index.d.ts`   | 6.05 kB  | 2.24 kB  | 1.91 kB |
+| File                 | Raw      | Gzip     | Brotli   |
+| -------------------- | -------- | -------- | -------- |
+| `build/index.mjs`    | 40.70 kB | 13.24 kB | 11.44 kB |
+| `build/index.cjs`    | 41.36 kB | 13.33 kB | 11.53 kB |
+| `build/index.umd.js` | 13.63 kB | 5.71 kB  | 5.08 kB  |
+| `build/index.d.ts`   | 9.70 kB  | 3.42 kB  | 2.94 kB  |
 
-The minified browser bundle has a 5 kB gzip budget, enforced by `npm run size`.
+The minified browser bundle has a 6 kB gzip budget (5 kB until 1.2.0 added the
+money and phone text helpers), enforced by `npm run size`. The package declares
+`"sideEffects": false`, so a bundler keeps only what a program imports.
 
 | Entry                | File                                       |
 | -------------------- | ------------------------------------------ |

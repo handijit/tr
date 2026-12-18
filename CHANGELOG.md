@@ -7,6 +7,25 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
+### Added
+
+- `formatMoney`: an amount in minor units of TRY, USD, EUR or GBP in Turkish notation with its
+  sign ("₺1.250,50", "$1.250"), the typographic minus U+2212, `fraction: true | false | "auto"`
+  (false rounds half away from zero to the whole unit), `sign: "always"` for a "+" and `symbol`.
+- `parseMoney`: reads a typed amount as minor units, with spaces, currency signs and codes, a
+  leading "-" or "−", and both "1.250,50" and "1,250.50"; `fraction: false` rounds to the whole
+  unit, `negative: false` refuses a negative amount.
+- `isPhone`, `normalizePhoneText`, `formatPhoneInput`: phone text with 444 short numbers and
+  foreign "+" numbers; the stored form "0532 123 45 67" and the mask while typing.
+- `whatsappNumber`: the bare number of a wa.me link, "0552 579 93 21" → "905525799321".
+- `FormatMoneyOptions`, `MoneyCurrency` and `ParseMoneyOptions` types.
+
+### Changed
+
+- The gzip budget of `build/index.umd.js` is 6 kB (was 5 kB): the bundle is 5.71 kB.
+
 ### Documentation
 
 - README: a date with its time ("15 Aralık 2026, 14:05") and time zones are
@@ -59,7 +78,8 @@ unpublished `@handijit/tr`.
 - Types: `Kurus`, `Province`, `SlugifyOptions`, `FormatLiraOptions`,
   `VatOfOptions`.
 
-[Unreleased]: https://github.com/handijit/tr/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/handijit/tr/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/handijit/tr/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/handijit/tr/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/handijit/tr/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/tr/releases/tag/v1.0.0

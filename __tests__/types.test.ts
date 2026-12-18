@@ -2,7 +2,10 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type {
   FormatLiraOptions,
+  FormatMoneyOptions,
   Kurus,
+  MoneyCurrency,
+  ParseMoneyOptions,
   Province,
   SlugifyOptions,
   VatOfOptions,
@@ -11,11 +14,16 @@ import {
   addVat,
   compareTr,
   formatLira,
+  formatMoney,
+  formatPhoneInput,
   isLicensePlate,
+  isPhone,
   isTckn,
   normalizePhone,
+  normalizePhoneText,
   parseDateTr,
   parseLira,
+  parseMoney,
   provinceByPlate,
   PROVINCES,
   removeVat,
@@ -23,6 +31,7 @@ import {
   sortKeyTr,
   toTitleTr,
   vatOf,
+  whatsappNumber,
 } from "../lib/index";
 
 describe("type surface", () => {
@@ -65,6 +74,40 @@ describe("type surface", () => {
     expectTypeOf(compareTr).toEqualTypeOf<(a: string, b: string) => number>();
     expectTypeOf(sortKeyTr).toEqualTypeOf<(text: string) => string>();
     expectTypeOf(toTitleTr).toEqualTypeOf<(text: string) => string>();
+  });
+
+  test("money and phone text helpers (1.2.0) should keep their signatures", () => {
+    expectTypeOf(formatMoney).toEqualTypeOf<
+      (minor: Kurus, options?: FormatMoneyOptions) => string
+    >();
+    expectTypeOf(parseMoney).toEqualTypeOf<
+      (text: unknown, options?: ParseMoneyOptions) => number | undefined
+    >();
+    expectTypeOf<MoneyCurrency>().toEqualTypeOf<
+      "TRY" | "USD" | "EUR" | "GBP"
+    >();
+    expectTypeOf<FormatMoneyOptions>().toEqualTypeOf<{
+      currency?: MoneyCurrency;
+      fraction?: boolean | "auto";
+      sign?: "negative" | "always";
+      symbol?: boolean;
+    }>();
+    expectTypeOf<ParseMoneyOptions>().toEqualTypeOf<{
+      fraction?: boolean;
+      negative?: boolean;
+    }>();
+    expectTypeOf(formatPhoneInput).toEqualTypeOf<(value: unknown) => string>();
+    expectTypeOf(isPhone).toEqualTypeOf<(value: unknown) => boolean>();
+    expectTypeOf(normalizePhoneText).toEqualTypeOf<
+      (value: unknown) => string | undefined
+    >();
+    expectTypeOf(whatsappNumber).toEqualTypeOf<
+      (value: unknown) => string | undefined
+    >();
+    expect(() =>
+      // @ts-expect-error a currency without a known sign is refused
+      formatMoney(100, { currency: "JPY" })
+    ).toThrow(RangeError);
   });
 
   test("text helpers should refuse non-string input", () => {
