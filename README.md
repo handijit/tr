@@ -8,12 +8,12 @@
 
 Dependency-free helpers for software built for Türkiye: Turkish-aware slugs,
 search folding, casing, sorting and database sort keys; lira amounts kept in
-integer kuruş (parse, format, spell out, VAT); TCKN, VKN, IBAN, phone and
-licence plate validation; `dd.MM.yyyy` dates; and the 81 provinces with their
+integer kuruş (parse, format, spell out, VAT); TCKN, VKN, IBAN, phone, licence
+plate and IMEI validation; `dd.MM.yyyy` dates; and the 81 provinces with their
 plate codes.
 
-- **24 functions + 1 data table, 0 runtime dependencies.**
-- **4.64 kB gzip** for the whole minified browser bundle; tree-shakeable
+- **32 functions + 1 data table, 0 runtime dependencies.**
+- **5.81 kB gzip** for the whole minified browser bundle; tree-shakeable
   (`"sideEffects": false`).
 - **No floats in money.** Amounts are integer kuruş; arithmetic runs on
   `bigint`, and every function accepts a `bigint` for amounts beyond
@@ -22,7 +22,7 @@ plate codes.
   the runtime's default locale.
 - **ESM, CommonJS and a `<script>` build** (global `handijitTr`), each with its
   own type declarations.
-- **380 tests, 100% coverage** of statements, branches, functions and lines,
+- **580 tests, 100% coverage** of statements, branches, functions and lines,
   enforced in CI.
 
 ---
@@ -38,7 +38,7 @@ plate codes.
   - [Text](#text) — `slugify`, `foldTurkish`, `toLowerTr`, `toUpperTr`, `toTitleTr`, `compareTr`, `sortKeyTr`
   - [Money](#money) — `parseLira`, `formatLira`, `parseMoney`, `formatMoney`, `liraInWords`
   - [VAT](#vat) — `addVat`, `removeVat`, `vatOf`
-  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`, `isPhone`, `normalizePhoneText`, `formatPhoneInput`, `whatsappNumber`, `isLicensePlate`
+  - [Validation](#validation) — `isTckn`, `isVkn`, `isIban`, `formatIban`, `normalizePhone`, `isMobilePhone`, `formatPhone`, `isPhone`, `normalizePhoneText`, `formatPhoneInput`, `whatsappNumber`, `isLicensePlate`, `isImei`, `normalizeImei`
   - [Dates](#dates) — `formatDateTr`, `parseDateTr`
   - [Provinces](#provinces) — `PROVINCES`, `provinceByPlate`
 - [Semantics](#semantics)
@@ -426,6 +426,8 @@ vatOf(1199, 20, { from: "gross" }); // 200
 | `formatPhoneInput(value)`   | `string`              | The mask of a phone field while typing (1.2.0).                         |
 | `whatsappNumber(value)`     | `string \| undefined` | The bare number of a `wa.me` link (1.2.0).                              |
 | `isLicensePlate(value)`     | `boolean`             | A civil licence plate (below).                                          |
+| `isImei(value)`             | `boolean`             | 15 digits, Luhn check digit valid; spaces and hyphens allowed (1.3.0).  |
+| `normalizeImei(value)`      | `string \| undefined` | The 15 bare digits of a valid IMEI (1.3.0).                             |
 
 All take `unknown`; non-strings give `false` / `undefined`. TCKN and VKN are
 strict: no spaces, strings only (a number would lose leading zeros).
@@ -477,6 +479,20 @@ isLicensePlate("06 A 12345"); // true
 isLicensePlate("82 ABC 123"); // false
 isLicensePlate("34 QWX 123"); // false
 isLicensePlate("34-ABC-123"); // false
+```
+
+`isImei` (1.3.0) checks a mobile phone's or tablet's IMEI as its box, its
+settings screen and `*#06#` show it: 15 digits whose last is the Luhn check
+digit of the first 14 (3GPP TS 23.003 annex B). Spaces and hyphens between the
+digits are allowed; any other character, 14 digits (no check digit) or 16
+(IMEISV) fail. Only the shape and the check digit are verified, not whether the
+device is registered with BTK. `normalizeImei` gives the bare digits a record
+keeps and looks up.
+
+```ts
+isImei("35-209900-176148-1"); // true
+isImei("352099001761480"); // false: wrong check digit
+normalizeImei("35 209900 176148 1"); // "352099001761481"
 ```
 
 ### Dates
@@ -563,10 +579,10 @@ province of a valid licence plate is
 
 | File                 | Raw      | Gzip     | Brotli   |
 | -------------------- | -------- | -------- | -------- |
-| `build/index.mjs`    | 40.70 kB | 13.24 kB | 11.44 kB |
-| `build/index.cjs`    | 41.36 kB | 13.33 kB | 11.53 kB |
-| `build/index.umd.js` | 13.63 kB | 5.71 kB  | 5.08 kB  |
-| `build/index.d.ts`   | 9.70 kB  | 3.42 kB  | 2.94 kB  |
+| `build/index.mjs`    | 42.22 kB | 13.73 kB | 11.87 kB |
+| `build/index.cjs`    | 42.92 kB | 13.83 kB | 11.97 kB |
+| `build/index.umd.js` | 13.91 kB | 5.81 kB  | 5.18 kB  |
+| `build/index.d.ts`   | 10.16 kB | 3.57 kB  | 3.07 kB  |
 
 The minified browser bundle has a 6 kB gzip budget (5 kB until 1.2.0 added the
 money and phone text helpers), enforced by `npm run size`. The package declares
@@ -591,7 +607,7 @@ The ESLint, Prettier, TypeScript and Vitest settings come from
 [`@handijitcom/config`](https://github.com/handijit/config)'s library presets;
 CI runs the gate on Node 24 (the engines floor) and 26 (the Active LTS).
 
-380 tests, enforced at 100% for statements, branches, functions and lines. A
+580 tests, enforced at 100% for statements, branches, functions and lines. A
 change to a public function comes with its tests, a README update and a
 CHANGELOG entry.
 

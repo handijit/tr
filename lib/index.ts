@@ -11,12 +11,14 @@ import type { FormatMoneyOptions, MoneyCurrency } from "./modules/format-money";
 import formatPhone from "./modules/format-phone";
 import formatPhoneInput from "./modules/format-phone-input";
 import isIban from "./modules/is-iban";
+import isImei from "./modules/is-imei";
 import isLicensePlate from "./modules/is-license-plate";
 import isMobilePhone from "./modules/is-mobile-phone";
 import isPhone from "./modules/is-phone";
 import isTckn from "./modules/is-tckn";
 import isVkn from "./modules/is-vkn";
 import liraInWords from "./modules/lira-in-words";
+import normalizeImei from "./modules/normalize-imei";
 import normalizePhone from "./modules/normalize-phone";
 import normalizePhoneText from "./modules/normalize-phone-text";
 import parseDateTr from "./modules/parse-date-tr";
@@ -48,12 +50,14 @@ export {
   formatPhone,
   formatPhoneInput,
   isIban,
+  isImei,
   isLicensePlate,
   isMobilePhone,
   isPhone,
   isTckn,
   isVkn,
   liraInWords,
+  normalizeImei,
   normalizePhone,
   normalizePhoneText,
   parseDateTr,

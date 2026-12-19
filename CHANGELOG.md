@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Added
+
+- `isImei`: checks a mobile device's IMEI, 15 digits whose last is the Luhn check digit of the
+  first 14; spaces and hyphens between the digits are accepted, 14 or 16 digits fail.
+- `normalizeImei`: the 15 bare digits of a valid IMEI ("35 209900 176148 1" →
+  "352099001761481"), `undefined` otherwise.
+
 ## [1.2.0] - 2026-12-18
 
 ### Added

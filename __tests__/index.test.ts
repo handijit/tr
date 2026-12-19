@@ -13,12 +13,14 @@ const EXPECTED_FUNCTIONS = [
   "formatPhone",
   "formatPhoneInput",
   "isIban",
+  "isImei",
   "isLicensePlate",
   "isMobilePhone",
   "isPhone",
   "isTckn",
   "isVkn",
   "liraInWords",
+  "normalizeImei",
   "normalizePhone",
   "normalizePhoneText",
   "parseDateTr",
@@ -55,6 +57,7 @@ describe("public entry point", () => {
     );
     expect(api.provinceByPlate("34")).toBe(api.PROVINCES[33]);
     expect(api.isLicensePlate("34 ABC 123")).toBe(true);
+    expect(api.normalizeImei("35-209900-176148-1")).toBe("352099001761481");
     expect(api.toTitleTr("İZMİR'DE")).toBe("İzmir'de");
     expect(api.sortKeyTr("Çivi") > api.sortKeyTr("Cetvel")).toBe(true);
   });

@@ -16,9 +16,11 @@ import {
   formatLira,
   formatMoney,
   formatPhoneInput,
+  isImei,
   isLicensePlate,
   isPhone,
   isTckn,
+  normalizeImei,
   normalizePhone,
   normalizePhoneText,
   parseDateTr,
@@ -108,6 +110,13 @@ describe("type surface", () => {
       // @ts-expect-error a currency without a known sign is refused
       formatMoney(100, { currency: "JPY" })
     ).toThrow(RangeError);
+  });
+
+  test("IMEI helpers (1.3.0) should keep their signatures", () => {
+    expectTypeOf(isImei).toEqualTypeOf<(value: unknown) => boolean>();
+    expectTypeOf(normalizeImei).toEqualTypeOf<
+      (value: unknown) => string | undefined
+    >();
   });
 
   test("text helpers should refuse non-string input", () => {
